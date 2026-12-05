@@ -9,11 +9,16 @@ fi
 awk '
   /^== \[/ { inseg=1; print; next }
   inseg && /^  / { print; next }
+  /^Num +Type/ { print; next }
+  /^[0-9]+ +breakpoint/ { print; next }
+  /^Breakpoint [0-9]+ at/ { print; next }
+  /Error in sourced command file/ { print "[GDB-ERROR] " $0; next }
+  /^Cannot access memory/ { print "[GDB-ERROR] " $0; next }
+  /^Unknown address space/ { print "[GDB-ERROR] " $0; next }
   { inseg=0 }
 ' "$IN" > "$OUT"
 n=$(wc -l < "$OUT")
-s=$(wc -c < "$OUT")
-echo "sections: $OUT  ($n lines, $s bytes)"
-grep -c "^== \[" "$OUT" | sed 's/^/blocks: /'
-grep -o "^== \[[0-9]\+\]" "$OUT" | sort -u | tr '\n' ' '
+echo "sections: $OUT  ($n lines)"
+grep -o "^== \[[0-9]\+\]" "$OUT" | tr -d '=[] ' | sort -n | tr '\n' ' '
 echo
+grep -c "GDB-ERROR" "$OUT" 2>/dev/null | sed 's/^/gdb errors: /'
